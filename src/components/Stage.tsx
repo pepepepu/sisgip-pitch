@@ -32,7 +32,7 @@ export const Stage: React.FC<{
         <AbsoluteFill
           style={{
             opacity: 1 - dk,
-            background: 'radial-gradient(70% 60% at 50% 0%, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 70%)',
+            background: 'radial-gradient(70% 60% at 50% 0%, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 70%)',
           }}
         />
       )}

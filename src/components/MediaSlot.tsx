@@ -20,7 +20,7 @@ export const MediaSlot: React.FC<{
   labelScale?: number;
   style?: React.CSSProperties;
 }> = ({ id, startAt = 0, optional = false, fallback = null, labelScale = 1, style }) => {
-  const asset = MEDIA_ASSETS[id] as { src: string; fit?: 'cover' | 'contain'; trimBefore?: number; playbackRate?: number; position?: string };
+  const asset = MEDIA_ASSETS[id] as { src: string; fit?: 'cover' | 'contain'; trimBefore?: number; playbackRate?: number; position?: string; background?: string };
   const forced = useChromaForced();
   const state = assetState(asset.src);
   const { fps } = useVideoConfig();
@@ -51,7 +51,7 @@ export const MediaSlot: React.FC<{
             }}
           >
             {id}
-            {state === 'missing' ? ' · arquivo não encontrado' : ''}
+            {state === 'missing' ? ' · arquivo não encontrado' : asset.src ? `  →  public/${asset.src}.*` : ''}
           </div>
         )}
       </div>
@@ -69,7 +69,7 @@ export const MediaSlot: React.FC<{
 
   if (isVideoFile(asset.src)) {
     return (
-      <div style={{ ...box, background: '#000' }}>
+      <div style={{ ...box, background: asset.background ?? '#000' }}>
         <Sequence from={Math.round((startAt + offset) * fps)} layout="none">
           <OffthreadVideo
             src={assetUrl(asset.src)}

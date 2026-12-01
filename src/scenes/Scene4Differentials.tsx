@@ -4,147 +4,203 @@ import { COPY } from '../config';
 import { AppleDisplayFrame, frameHeight } from '../components/AppleDisplayFrame';
 import { BentoCard } from '../components/BentoCard';
 import { Icon, type IconName } from '../components/Icons';
+import { MaskedHeadline } from '../components/MaskedHeadline';
+import { Eyebrow } from '../components/MicroLabel';
 import { PlusGlyph, PlusSymbol } from '../components/PlusSymbol';
 import { Stage } from '../components/Stage';
-import { EASE, EASE_IN_OUT, lerp, prog, useT } from '../lib/motion';
-import { C, FONT_DISPLAY, FONT_TEXT, METAL_GRADIENT, TRACK_TITLE } from '../theme';
+import { DUR, EASE, EASE_IN_OUT, highlight, lerp, prog, useT } from '../lib/motion';
+import { C, METAL_GRADIENT, mix, TYPE, typeStyle } from '../theme';
+import { cueIn } from '../timeline';
 
-/* ───────────── 4A · três cartões convergem para o "+" central ───────────── */
+/* ───────────── Tempos ancorados nas falas 12 e 13 ───────────────────────── */
 
-const CENTER = { x: 960, y: 520 };
-const TRI: { x: number; y: number; icon: IconName; hl: number }[] = [
-  { x: 520, y: 300, icon: 'users', hl: 2.4 },
-  { x: 1400, y: 300, icon: 'doc', hl: 3.6 },
-  { x: 960, y: 800, icon: 'checklist', hl: 5.0 },
-];
-const MERGE_AT = 6.15;
-const MERGE_DUR = 1.25;
+const cue = cueIn('s4');
+const L12 = cue.at('12');
+const L13 = cue.at('13');
+/** cada linha acende quando a área é dita na fala 12 */
+const ROW_AT = [1.96, 3.38, 4.7, 6.8].map((o) => L12 + o);
+/** início do bloco 4B (logo após a fala 12) */
+const B0 = cue.end('12', 0.05);
+
+/* ───────────── 4A · comparativo com outras categorias de ferramenta ─────── */
+
+const TABLE = { x: 210, y: 262, w: 1500 };
+const LABEL_W = 520;
+const TOOL_W = (TABLE.w - LABEL_W) / 4;
+const HEAD_H = 118;
+const ROW_H = 126;
+
+const Check: React.FC<{ size: number; on: boolean }> = ({ size, on }) => (
+  <div
+    style={{
+      width: size,
+      height: size,
+      borderRadius: 99,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: on ? 'linear-gradient(135deg, #0A84FF, #5E5CE6)' : 'rgba(255,255,255,0.10)',
+      boxShadow: on ? '0 0 26px rgba(10,132,255,0.65)' : 'inset 0 0 0 1px rgba(255,255,255,0.16)',
+      color: on ? '#FFFFFF' : C.dark.text2,
+    }}
+  >
+    <svg width={size * 0.5} height={size * 0.5} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  </div>
+);
+
+const Mark: React.FC<{ v: 0 | 1 | 2 }> = ({ v }) => {
+  if (v === 2) return <Check size={44} on={false} />;
+  if (v === 1)
+    return (
+      <div
+        style={{
+          height: 36,
+          padding: '0 16px',
+          borderRadius: 99,
+          display: 'flex',
+          alignItems: 'center',
+          ...typeStyle('caption', C.dark.text2),
+          fontWeight: 600,
+          background: 'rgba(255,255,255,0.06)',
+          boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12)',
+        }}
+      >
+        Parcial
+      </div>
+    );
+  return <div style={{ width: 26, height: 3, borderRadius: 2, background: 'rgba(255,255,255,0.22)' }} />;
+};
 
 const Block4A: React.FC<{ t: number }> = ({ t }) => {
-  const merge = prog(t, MERGE_AT, MERGE_DUR, EASE_IN_OUT);
-  const plusIn = prog(t, 1.1, 1.2, EASE);
-  const flare = prog(t, MERGE_AT + MERGE_DUR - 0.2, 0.3) * (1 - prog(t, MERGE_AT + MERGE_DUR + 0.1, 1.0));
-  const unified = prog(t, 7.25, 1.0, EASE);
-  const out = prog(t, 8.75, 0.55, EASE_IN_OUT);
+  const head = prog(t, -0.8, DUR.in, EASE);
+  const out = prog(t, B0 - 0.3, DUR.out, EASE_IN_OUT); // sai enquanto a grade 4B já se desenha
+  const unified = prog(t, ROW_AT[3], DUR.in, EASE);
   if (out >= 1) return null;
+  const rows = COPY.scene4Rows;
+  const tools = COPY.scene4Tools;
+  const sisX = TABLE.x + LABEL_W + TOOL_W * 3;
+  const tableH = HEAD_H + rows.length * ROW_H;
 
   return (
-    <AbsoluteFill style={{ opacity: 1 - out }}>
-      {/* linhas magnéticas até o centro */}
-      <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, opacity: prog(t, 1.3, 1.2) * (1 - merge) }}>
-        {TRI.map((c, i) => (
-          <line
-            key={i}
-            x1={c.x}
-            y1={c.y}
-            x2={CENTER.x}
-            y2={CENTER.y}
-            stroke="rgba(10,132,255,0.55)"
-            strokeWidth={1.5}
-            strokeDasharray="6 10"
-            strokeDashoffset={-t * 40}
-          />
-        ))}
-      </svg>
+    <AbsoluteFill style={{ opacity: 1 - out, transform: `scale(${1 - out * 0.04})` }}>
+      {/* título */}
+      <div style={{ position: 'absolute', top: 74, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, opacity: head, transform: `translateY(${(1 - head) * 10}px)` }}>
+          <PlusGlyph size={18} glow={0.5} />
+          <Eyebrow color={C.dark.text2} size={24}>
+            {COPY.scene4Eyebrow}
+          </Eyebrow>
+        </div>
+        <MaskedHeadline lines={[COPY.scene4Title]} t={t} at={-0.6} size={TYPE.title.size} weight={TYPE.title.weight} tracking={TYPE.title.tracking} gradient={METAL_GRADIENT} />
+      </div>
 
-      {/* "+" central luminoso */}
+      {/* coluna SISGIP+ em destaque */}
       <div
         style={{
           position: 'absolute',
-          left: CENTER.x - 70,
-          top: CENTER.y - 70,
-          opacity: plusIn * (1 - unified),
-          transform: `scale(${lerp(0.6, 1, plusIn) * (1 + flare * 0.35)})`,
+          left: sisX + 8,
+          top: TABLE.y - 8,
+          width: TOOL_W - 16,
+          height: tableH + 16,
+          borderRadius: 30,
+          background: `linear-gradient(180deg, rgba(10,132,255,${0.16 + 0.1 * unified}) 0%, rgba(94,92,230,${0.08 + 0.08 * unified}) 100%)`,
+          boxShadow: `inset 0 0 0 1px rgba(10,132,255,${0.35 + 0.4 * unified}), 0 0 ${40 + 60 * unified}px rgba(10,132,255,${0.15 + 0.35 * unified})`,
+          opacity: prog(t, -0.3, DUR.in, EASE),
         }}
-      >
-        <PlusSymbol size={140} variant="glass-dark" glow={0.6 + flare * 0.4} core={0.55 + flare * 0.45} sweep={prog(t, 5.5, 1.4) * 1.4 - 0.2} />
-      </div>
+      />
 
-      {TRI.map((c, i) => {
-        const p = prog(t, 0.05 + i * 0.18, 1.1, EASE);
-        const active = prog(t, c.hl, 0.3) * (1 - prog(t, c.hl + 1.3, 0.6));
-        const x = lerp(c.x, CENTER.x, merge);
-        const y = lerp(c.y, CENTER.y, merge);
-        const w = 470;
-        const h = 210;
+      {/* cabeçalho das ferramentas */}
+      {tools.map((name, k) => {
+        const p = prog(t, -0.5 + k * DUR.stagger, DUR.in, EASE);
+        const sis = k === 3;
         return (
           <div
-            key={i}
+            key={name}
             style={{
               position: 'absolute',
-              left: x - w / 2,
-              top: y - h / 2,
-              opacity: p * (1 - prog(t, MERGE_AT + MERGE_DUR * 0.6, MERGE_DUR * 0.4)),
-              transform: `translateY(${(1 - p) * 40}px) scale(${(0.95 + 0.05 * p) * lerp(1, 0.35, merge)})`,
+              left: TABLE.x + LABEL_W + k * TOOL_W,
+              top: TABLE.y,
+              width: TOOL_W,
+              height: HEAD_H,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 10,
+              textAlign: 'center',
+              padding: '0 18px',
+              boxSizing: 'border-box',
+              ...(sis ? typeStyle('item', C.dark.text) : typeStyle('label', C.dark.text2)),
+              fontWeight: sis ? 700 : 600,
+              lineHeight: 1.2,
+              opacity: p,
+              transform: `translateY(${(1 - p) * 14}px)`,
             }}
           >
-            <BentoCard dk={1} radius={32} padding={0} highlight={active} sweep={prog(t, 0.4 + i * 0.2, 1.4) * 1.4 - 0.2} style={{ width: w, height: h }}>
-              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', padding: 32, boxSizing: 'border-box' }}>
-                <div style={{ color: active > 0.3 ? C.blue : C.dark.text2 }}>
-                  <Icon name={c.icon} size={44} stroke={1.6} />
-                </div>
-                <div style={{ fontFamily: FONT_DISPLAY, fontSize: 40, fontWeight: 600, letterSpacing: TRACK_TITLE, color: C.dark.text }}>
-                  {COPY.scene4Cards[i]}
-                </div>
-              </div>
-            </BentoCard>
+            {name}
           </div>
         );
       })}
 
-      {/* Ambiente único */}
-      {unified > 0 && (
-        <div
-          style={{
-            position: 'absolute',
-            left: CENTER.x - 560,
-            top: CENTER.y - 150,
-            opacity: unified,
-            transform: `scale(${lerp(0.86, 1, unified)})`,
-          }}
-        >
-          <BentoCard dk={1} radius={36} padding={0} highlight={0.55 * unified} sweep={prog(t, 7.4, 1.4) * 1.4 - 0.2} style={{ width: 1120, height: 300 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: 30 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 34, color: C.dark.text }}>
-                {TRI.map((c, i) => (
-                  <React.Fragment key={i}>
-                    {i > 0 && <PlusGlyph size={26} glow={0.7} />}
-                    <div
-                      style={{
-                        width: 76,
-                        height: 76,
-                        borderRadius: 22,
-                        background: 'rgba(255,255,255,0.06)',
-                        boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Icon name={c.icon} size={40} stroke={1.6} />
-                    </div>
-                  </React.Fragment>
-                ))}
-              </div>
-              <div
-                style={{
-                  fontFamily: FONT_DISPLAY,
-                  fontSize: 66,
-                  fontWeight: 600,
-                  letterSpacing: '-0.035em',
-                  backgroundImage: METAL_GRADIENT,
-                  WebkitBackgroundClip: 'text',
-                  backgroundClip: 'text',
-                  color: 'transparent',
-                  paddingBottom: 8,
-                }}
-              >
-                {COPY.scene4Unified}
-              </div>
+      {/* linhas */}
+      {rows.map((label, i) => {
+        const y = TABLE.y + HEAD_H + i * ROW_H;
+        const rowIn = prog(t, -0.3 + i * DUR.stagger, DUR.in, EASE);
+        const reached = prog(t, ROW_AT[i], DUR.hl, EASE);
+        const active = highlight(t, ROW_AT[i], ROW_AT[i + 1]);
+        return (
+          <div key={label} style={{ position: 'absolute', left: TABLE.x, top: y, width: TABLE.w, height: ROW_H, opacity: rowIn, transform: `translateY(${(1 - rowIn) * 18}px)` }}>
+            <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 1, background: 'rgba(255,255,255,0.10)' }} />
+            {/* faixa de destaque da linha falada */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: '10px 0',
+                borderRadius: 22,
+                background: `rgba(255,255,255,${0.05 * active})`,
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                left: 28,
+                top: 0,
+                height: ROW_H,
+                width: LABEL_W - 40,
+                display: 'flex',
+                alignItems: 'center',
+                ...typeStyle('item', mix(C.dark.text2, C.dark.text, reached)),
+              }}
+            >
+              {label}
             </div>
-          </BentoCard>
-        </div>
-      )}
+            {COPY.scene4Matrix[i].map((v, k) => {
+              const sis = k === 3;
+              const pop = sis ? prog(t, ROW_AT[i], DUR.word, EASE) : 1;
+              return (
+                <div
+                  key={k}
+                  style={{
+                    position: 'absolute',
+                    left: LABEL_W + k * TOOL_W,
+                    top: 0,
+                    width: TOOL_W,
+                    height: ROW_H,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: sis ? pop : 1 - 0.35 * reached * (v === 2 ? 0 : 1),
+                    transform: sis ? `scale(${lerp(0.6, 1, pop)})` : undefined,
+                  }}
+                >
+                  {sis ? <Check size={54} on /> : <Mark v={v} />}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
     </AbsoluteFill>
   );
 };
@@ -160,17 +216,17 @@ const ROW2 = 820 - ROW1 - G.gap;
 const CROSS = { x: G.x + COL1 + G.gap / 2, y: G.y + ROW1 + G.gap / 2 };
 
 const BENTO: { x: number; y: number; w: number; h: number; icon: IconName; hl: number; big?: boolean }[] = [
-  { x: G.x + COL1 + G.gap, y: G.y, w: COL2, h: ROW1, icon: 'peer', hl: 10.4, big: true },
-  { x: G.x, y: G.y + ROW1 + G.gap, w: COL1, h: ROW2, icon: 'link', hl: 11.6 },
-  { x: G.x + COL1 + G.gap, y: G.y + ROW1 + G.gap, w: COL2, h: ROW2, icon: 'eye', hl: 15.0 },
+  { x: G.x + COL1 + G.gap, y: G.y, w: COL2, h: ROW1, icon: 'peer', hl: L13 + 0.4, big: true }, // "avaliação por pares"
+  { x: G.x, y: G.y + ROW1 + G.gap, w: COL1, h: ROW2, icon: 'link', hl: L13 + 1.6 }, // "rastreabilidade"
+  { x: G.x + COL1 + G.gap, y: G.y + ROW1 + G.gap, w: COL2, h: ROW2, icon: 'checklist', hl: L13 + 2.7 }, // "acompanhamento da qualidade"
 ];
 
 const Block4B: React.FC<{ t: number }> = ({ t }) => {
-  const plusIn = prog(t, 8.9, 0.6, EASE);
-  const arms = prog(t, 9.25, 0.9, EASE_IN_OUT);
-  const cells = (k: number) => prog(t, 9.75 + k * 0.12, 1.0, EASE);
-  const crossFade = prog(t, 10.6, 0.8);
-  if (t < 8.85) return null;
+  const plusIn = prog(t, B0 - 0.45, 0.4, EASE);
+  const arms = prog(t, B0 - 0.25, 0.6, EASE_IN_OUT);
+  const cells = (k: number) => prog(t, B0 + 0.1 + k * DUR.stagger, DUR.in, EASE);
+  const crossFade = prog(t, B0 + 0.8, 0.6);
+  if (t < B0 - 0.5) return null;
 
   const vTop = lerp(CROSS.y, G.y, arms);
   const vBot = lerp(CROSS.y, G.y + 820, arms);
@@ -179,6 +235,10 @@ const Block4B: React.FC<{ t: number }> = ({ t }) => {
 
   return (
     <AbsoluteFill>
+      {/* "...as equipes ganham mais visibilidade sobre o projeto." */}
+      <div style={{ position: 'absolute', top: 50, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>
+        <MaskedHeadline lines={[COPY.scene4Visibility]} t={t} at={L13 + 5.8} size={TYPE.item.size + 10} weight={TYPE.title.weight} tracking={TYPE.title.tracking} gradient={METAL_GRADIENT} />
+      </div>
       {/* braços do "+" viram as calhas da grade */}
       <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, opacity: 1 - crossFade }}>
         <defs>
@@ -210,13 +270,13 @@ const Block4B: React.FC<{ t: number }> = ({ t }) => {
           transformOrigin: 'right bottom',
         }}
       >
-        <AppleDisplayFrame width={SCREEN_W} dk={1} slot="SLOT_TELA_DIFERENCIAIS" slotStartAt={9.4} title="SISGIP+ · Diferenciais" sweep={prog(t, 10.2, 1.6) * 1.4 - 0.2} />
+        <AppleDisplayFrame width={SCREEN_W} dk={1} slot="SLOT_TELA_DIFERENCIAIS" slotStartAt={B0 + 0.2} title="SISGIP+ · Diferenciais" sweep={prog(t, B0 + 1.0, 1.6) * 1.4 - 0.2} />
       </div>
 
       {/* Cartões tipográficos premium */}
       {BENTO.map((b, k) => {
         const p = cells(k + 1);
-        const active = prog(t, b.hl, 0.3) * (1 - prog(t, b.hl + 1.6, 0.8));
+        const active = highlight(t, b.hl, b.hl + 2.0);
         const originX = b.x < CROSS.x ? 'right' : 'left';
         const originY = b.y < CROSS.y ? 'bottom' : 'top';
         return (
@@ -240,15 +300,15 @@ const Block4B: React.FC<{ t: number }> = ({ t }) => {
                   alignItems: b.big ? 'flex-start' : 'center',
                   gap: 28,
                   height: '100%',
-                  padding: b.big ? 48 : '0 44px',
+                  padding: b.big ? 44 : '0 40px',
                   boxSizing: 'border-box',
                 }}
               >
                 <div
                   style={{
-                    width: b.big ? 96 : 84,
-                    height: b.big ? 96 : 84,
-                    borderRadius: 26,
+                    width: 84,
+                    height: 84,
+                    borderRadius: 24,
                     background: 'rgba(10,132,255,0.14)',
                     boxShadow: 'inset 0 0 0 1px rgba(10,132,255,0.28)',
                     color: C.blue,
@@ -258,30 +318,17 @@ const Block4B: React.FC<{ t: number }> = ({ t }) => {
                     flexShrink: 0,
                   }}
                 >
-                  <Icon name={b.icon} size={b.big ? 52 : 46} stroke={1.6} />
+                  <Icon name={b.icon} size={46} stroke={1.6} />
                 </div>
                 <div>
                   {b.big && (
-                    <div style={{ fontFamily: FONT_TEXT, fontSize: 22, fontWeight: 600, color: C.dark.text2, marginBottom: 14, letterSpacing: '0.01em' }}>
+                    <div style={{ ...typeStyle('eyebrow', C.dark.text2), marginBottom: 12 }}>
                       Diferencial
                     </div>
                   )}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <PlusGlyph size={b.big ? 40 : 34} glow={0.4 + active * 0.6} />
-                    <span
-                      style={{
-                        fontFamily: FONT_DISPLAY,
-                        fontSize: b.big ? 66 : 56,
-                        fontWeight: 600,
-                        letterSpacing: '-0.035em',
-                        lineHeight: 1.04,
-                        backgroundImage: METAL_GRADIENT,
-                        WebkitBackgroundClip: 'text',
-                        backgroundClip: 'text',
-                        color: 'transparent',
-                        paddingBottom: 6,
-                      }}
-                    >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+                    <PlusGlyph size={28} glow={0.4 + active * 0.6} style={{ marginTop: TYPE.card.size * 0.3 }} />
+                    <span style={typeStyle('card', mix(C.dark.text2, C.dark.text, 0.75 + 0.25 * active))}>
                       {COPY.scene4Bento[k]}
                     </span>
                   </div>

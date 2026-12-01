@@ -9,6 +9,27 @@ export const EASE_IN_OUT = Easing.bezier(0.65, 0, 0.35, 1);
 /** Aceleração para saídas e zoom atravessando a câmera. */
 export const EASE_IN = Easing.bezier(0.55, 0, 0.9, 0.35);
 
+/**
+ * Durações padrão do filme (segundos). Todas as cenas usam estes valores para
+ * que entradas, destaques e saídas tenham o mesmo "peso" de movimento.
+ */
+export const DUR = {
+  /** entrada de cartão/janela/bloco */
+  in: 0.9,
+  /** entrada de texto mascarado (títulos) */
+  text: 0.9,
+  /** entrada de palavra isolada sincronizada à fala */
+  word: 0.6,
+  /** saída de bloco */
+  out: 0.5,
+  /** acender/apagar destaque */
+  hl: 0.35,
+  /** intervalo entre itens de um mesmo grupo */
+  stagger: 0.1,
+  /** troca de bloco dentro da cena (crossfade) */
+  swap: 0.6,
+} as const;
+
 /** Progresso 0→1 entre start e start+dur (segundos) com curva. */
 export const prog = (t: number, start: number, dur: number, easing: (n: number) => number = EASE) =>
   interpolate(t, [start, start + dur], [0, 1], {
@@ -37,3 +58,11 @@ export const rand = (seed: number) => {
   const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
+
+/**
+ * Janela de destaque suave: acende em `at` e apaga em `until` (ambos com
+ * DUR.hl). Use com `mix()` para cores — nunca troque cor por limiar (> 0.5),
+ * isso causa "piscadas" secas.
+ */
+export const highlight = (t: number, at: number, until?: number) =>
+  prog(t, at, DUR.hl, EASE) * (until === undefined || !Number.isFinite(until) ? 1 : 1 - prog(t, until, DUR.hl, EASE_IN_OUT));

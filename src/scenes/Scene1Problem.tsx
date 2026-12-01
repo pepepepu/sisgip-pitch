@@ -6,8 +6,25 @@ import { MaskedHeadline, MaskedWord } from '../components/MaskedHeadline';
 import { plusPath, PlusSymbol } from '../components/PlusSymbol';
 import { SpeakerCard } from '../components/SpeakerCard';
 import { Stage } from '../components/Stage';
-import { EASE, EASE_IN, EASE_IN_OUT, lerp, prog, rand, useT } from '../lib/motion';
-import { C, FONT_DISPLAY, TRACK_TITLE } from '../theme';
+import { DUR, EASE, EASE_IN, EASE_IN_OUT, highlight, lerp, prog, rand, useT } from '../lib/motion';
+import { C, mix, TYPE, typeStyle } from '../theme';
+import { cueIn, PLUS_HIT, SCENES } from '../timeline';
+
+/* Tempos ancorados nas falas reais (relativos ao início da cena). */
+const cue = cueIn('s1');
+const L01 = cue.at('01');
+const L02 = cue.at('02');
+const L02E = cue.end('02');
+const L03 = cue.at('03');
+const L03E = cue.end('03');
+const L04 = cue.at('04');
+const L05 = cue.at('05');
+/** "SisGIP+!" */
+const PH = PLUS_HIT - SCENES.s1.start;
+/** câmera atravessa a camada 1A logo antes da fala 03 */
+const EXIT_A = L03 - 0.6;
+/** cada palavra acende quando é dita na fala 02 */
+const WORD_AT = [0.4, 0.68, 1.3, 2.3, 3.2].map((o) => L02 + o);
 
 /* ─────────────────────────── Bloco 1A · janelas se acumulando ────────────── */
 
@@ -33,7 +50,7 @@ const WINDOWS: Win[] = [
   { x: 1070, y: 400, w: 300, h: 190, kind: 'team', label: 'Integrantes', rot: -3, above: true },
 ];
 
-const spawnAt = (i: number) => 0.9 + 11.2 * Math.pow(i / (WINDOWS.length - 1), 0.85);
+const spawnAt = (i: number) => 0.9 + (L02E - 1.4) * Math.pow(i / (WINDOWS.length - 1), 0.85);
 
 const Windows: React.FC<{ t: number; above: boolean }> = ({ t, above }) => (
   <>
@@ -62,15 +79,15 @@ const Windows: React.FC<{ t: number; above: boolean }> = ({ t, above }) => (
 
 const Block1A: React.FC<{ t: number }> = ({ t }) => {
   // câmera atravessa a camada na passagem para o 1B
-  const exit = prog(t, 13.2, 1.6, EASE_IN);
-  const breathe = lerp(1, 1.035, prog(t, 0, 13, (n) => n));
+  const exit = prog(t, EXIT_A, 1.4, EASE_IN);
+  const breathe = lerp(1, 1.035, prog(t, 0, EXIT_A, (n) => n));
   const prof = prog(t, 0.15, 1.2, EASE);
-  const mood = interpolate(t, [0, 6, 12], [0.1, -0.35, -0.8], { extrapolateRight: 'clamp' });
+  const mood = interpolate(t, [0, L02, L02E], [0.1, -0.35, -0.8], { extrapolateRight: 'clamp' });
   return (
     <AbsoluteFill
       style={{
         transform: `scale(${breathe * lerp(1, 2.6, exit)})`,
-        opacity: 1 - prog(t, 13.6, 1.1, EASE_IN_OUT),
+        opacity: 1 - prog(t, EXIT_A + 0.4, 1.0, EASE_IN_OUT),
       }}
     >
       <Windows t={t} above={false} />
@@ -84,7 +101,7 @@ const Block1A: React.FC<{ t: number }> = ({ t }) => {
           transform: `translateY(${(1 - prof) * 40}px) scale(${0.96 + 0.04 * prof})`,
         }}
       >
-        <SpeakerCard role="prof" dk={0} mood={mood} desat={prog(t, 8, 5) * 0.35} sweep={prog(t, 0.6, 1.6) * 1.4 - 0.2} />
+        <SpeakerCard role="prof" dk={0} mood={mood} desat={prog(t, L02 + 2.5, 4) * 0.35} sweep={prog(t, 0.6, 1.6) * 1.4 - 0.2} />
       </div>
       <Windows t={t} above />
 
@@ -94,33 +111,46 @@ const Block1A: React.FC<{ t: number }> = ({ t }) => {
           style={{
             padding: '6px 40px 14px',
             borderRadius: 40,
-            background: 'radial-gradient(closest-side, rgba(245,245,247,0.96), rgba(245,245,247,0.7) 60%, rgba(245,245,247,0) 100%)',
+            background: 'radial-gradient(closest-side, rgba(236,236,239,0.96), rgba(236,236,239,0.7) 60%, rgba(236,236,239,0) 100%)',
           }}
         >
-          <MaskedHeadline lines={[COPY.scene1Headline]} t={t} at={1.35} size={132} weight={700} color={C.light.text} exitAt={12.6} exitDur={0.7} />
+          <MaskedHeadline lines={[COPY.scene1Headline]} t={t} at={L01 + 0.8} size={TYPE.hero.size} weight={TYPE.hero.weight} tracking={TYPE.hero.tracking} color={C.light.text} exitAt={EXIT_A - 0.5} />
         </div>
         <div
           style={{
+            position: 'relative',
             display: 'flex',
             gap: 26,
-            marginTop: 4,
-            fontFamily: FONT_DISPLAY,
-            fontSize: 60,
-            fontWeight: 600,
-            letterSpacing: TRACK_TITLE,
-            color: C.light.text2,
-            opacity: 1 - prog(t, 12.6, 0.7, EASE_IN_OUT),
+            marginTop: 6,
+            ...typeStyle('card', C.light.text2),
+            opacity: 1 - prog(t, EXIT_A - 0.5, DUR.out, EASE_IN_OUT),
             padding: '0 30px',
             borderRadius: 30,
-            background: 'radial-gradient(closest-side, rgba(245,245,247,0.95), rgba(245,245,247,0) 100%)',
+            background: 'radial-gradient(closest-side, rgba(236,236,239,0.95), rgba(236,236,239,0) 100%)',
           }}
         >
+          {/* "...ao mesmo tempo?" (fala 01) — cede lugar às palavras da fala 02 */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              justifyContent: 'center',
+              color: C.light.text,
+              opacity: 1 - prog(t, WORD_AT[0] - 0.4, DUR.hl, EASE_IN_OUT),
+            }}
+          >
+            <MaskedWord t={t} at={L01 + 2.75}>
+              {COPY.scene1Sub}
+            </MaskedWord>
+          </div>
           {COPY.scene1Words.map((w, i) => {
-            const at = [5.45, 7.5, 9.55][i];
-            const lit = prog(t, at, 0.5) * (1 - prog(t, at + 1.6, 0.8));
+            const at = WORD_AT[i];
+            const next = WORD_AT[i + 1] ?? at + 1.6;
+            const lit = highlight(t, at, i === COPY.scene1Words.length - 1 ? Infinity : next);
             return (
-              <MaskedWord key={w} t={t} at={at} dur={0.7}>
-                <span style={{ color: lit > 0.5 ? C.light.text : C.light.text2 }}>{w}</span>
+              <MaskedWord key={w} t={t} at={at}>
+                <span style={{ color: mix(C.light.text2, C.light.text, lit) }}>{w}</span>
               </MaskedWord>
             );
           })}
@@ -136,17 +166,17 @@ const PERSPECTIVE = 1200;
 const FOCUS = -300;
 const CAM_DIST = 6200;
 const camZ = (t: number) =>
-  CAM_DIST * interpolate(t, [14, 26.5], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.42, 0, 0.22, 1) });
+  CAM_DIST * interpolate(t, [L03 - 0.3, L03E + 0.9], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.42, 0, 0.22, 1) });
 
 type TunnelCard = { label: string; kind: WindowKind; x: number; y: number; focusAt?: number; z?: number; w?: number; h?: number; hero?: boolean };
 
 const HEROES: TunnelCard[] = [
   // cartões citados na narração — chegam ao plano de foco no tempo da fala
-  { label: 'Quem fez cada entrega?', kind: 'team', x: -300, y: -30, focusAt: 15.9, hero: true },
-  { label: 'Roteiro de teste', kind: 'tasks', x: 320, y: 40, focusAt: 18.0, hero: true },
-  { label: 'Feedbacks', kind: 'feedback', x: -310, y: 50, focusAt: 19.7, hero: true },
-  { label: 'Bugs', kind: 'bug', x: 320, y: -40, focusAt: 21.3, hero: true },
-  { label: 'Até a correção', kind: 'bug', x: -20, y: 10, focusAt: 23.2, hero: true },
+  { label: 'Quem fez cada entrega?', kind: 'team', x: -300, y: -30, focusAt: L03 + 2.3, hero: true },
+  { label: 'Roteiro de teste', kind: 'tasks', x: 320, y: 40, focusAt: L03 + 3.7, hero: true },
+  { label: 'Feedbacks', kind: 'feedback', x: -310, y: 50, focusAt: L03 + 4.75, hero: true },
+  { label: 'Bugs', kind: 'bug', x: 320, y: -40, focusAt: L03 + 5.8, hero: true },
+  { label: 'Até a correção', kind: 'bug', x: -20, y: 10, focusAt: L03 + 6.85, hero: true },
 ];
 
 const FILLER_LABELS: [string, WindowKind][] = [
@@ -183,10 +213,10 @@ const TUNNEL: TunnelCard[] = [...HEROES, ...FILLERS];
 
 const Tunnel: React.FC<{ t: number; dk: number }> = ({ t, dk }) => {
   const cz = camZ(t);
-  const enter = prog(t, 13.3, 1.6, EASE);
+  const enter = prog(t, L03 - 1.0, 1.4, EASE);
   // 1C: desacelera, dessatura e recua
-  const desat = prog(t, 25.6, 1.8, EASE_IN_OUT);
-  const fadeOut = prog(t, 27.0, 1.6, EASE_IN_OUT);
+  const desat = prog(t, L03E - 0.3, 1.4, EASE_IN_OUT);
+  const fadeOut = prog(t, L04 - 1.9, 1.2, EASE_IN_OUT); // recua ANTES do Professor entrar
   const cards = TUNNEL.map((c, i) => ({ ...c, i, zz: c.focusAt !== undefined ? FOCUS - camZ(c.focusAt) : (c.z as number) }))
     .map((c) => ({ ...c, depth: c.zz + cz }))
     .filter((c) => c.depth < 420 && c.depth > -7400)
@@ -196,8 +226,8 @@ const Tunnel: React.FC<{ t: number; dk: number }> = ({ t, dk }) => {
     <AbsoluteFill
       style={{
         perspective: PERSPECTIVE,
-        opacity: enter * (1 - fadeOut * 0.72) * (1 - dk),
-        filter: desat > 0 ? `saturate(${1 - desat * 0.9}) brightness(${1 + desat * 0.02})` : undefined,
+        opacity: enter * (1 - fadeOut * 0.88) * (1 - dk),
+        filter: desat > 0 ? `saturate(${1 - desat * 0.9}) blur(${(fadeOut * 6).toFixed(1)}px)` : undefined,
       }}
     >
       {cards.map((c) => {
@@ -231,12 +261,12 @@ const Tunnel: React.FC<{ t: number; dk: number }> = ({ t, dk }) => {
 /* ─────────────────────────── Bloco 1C · virada ──────────────────────────── */
 
 const Dialogue: React.FC<{ t: number; dk: number }> = ({ t, dk }) => {
-  const prof = prog(t, 25.9, 1.3, EASE);
-  const beam = prog(t, 26.55, 0.95, EASE_IN_OUT);
-  const dev = prog(t, 27.05, 1.1, EASE);
-  const leave = prog(t, 31.6, 0.9, EASE_IN_OUT);
-  const profMood = interpolate(t, [26, 30.4, 31.1], [-1, -0.6, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const profDesat = interpolate(t, [26, 28.5, 31.3], [0.7, 0.55, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const prof = prog(t, L04 - 1.5, 1.2, EASE);
+  const beam = prog(t, L04 - 1.0, 0.9, EASE_IN_OUT);
+  const dev = prog(t, L04 - 0.6, 1.0, EASE);
+  const leave = prog(t, PH + 0.3, 0.9, EASE_IN_OUT);
+  const profMood = interpolate(t, [L04 - 1.5, L05 - 0.1, PH - 0.2], [-1, -0.6, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const profDesat = interpolate(t, [L04 - 1.5, L04 + 0.5, PH], [0.7, 0.55, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const cardDk = dk;
   return (
     <AbsoluteFill style={{ opacity: 1 - leave, transform: `scale(${1 - leave * 0.06})` }}>
@@ -267,7 +297,7 @@ const Dialogue: React.FC<{ t: number; dk: number }> = ({ t, dk }) => {
           transform: `translateX(${(1 - dev) * 280}px) scale(${1.14 + 0.04 * dev})`,
         }}
       >
-        <SpeakerCard role="dev" dk={cardDk} mood={0.7} sweep={prog(t, 27.4, 1.4) * 1.4 - 0.2} />
+        <SpeakerCard role="dev" dk={cardDk} mood={0.7} sweep={prog(t, L04 - 0.3, 1.4) * 1.4 - 0.2} />
       </div>
     </AbsoluteFill>
   );
@@ -276,15 +306,15 @@ const Dialogue: React.FC<{ t: number; dk: number }> = ({ t, dk }) => {
 /** "+" luminoso que surge no "SISGIP+!" e atravessa a câmera. */
 const PlusZoom: React.FC<{ t: number }> = ({ t }) => {
   const { width, height } = useVideoConfig();
-  const appear = prog(t, 31.35, 0.9, EASE);
-  const zoom = prog(t, 33.35, 1.65, EASE_IN);
-  const pulse = 0.5 + 0.5 * Math.sin((t - 31.3) * 3.2);
+  const appear = prog(t, PH + 0.05, 0.9, EASE);
+  const zoom = prog(t, PH + 1.6, 1.3, EASE_IN);
+  const pulse = 0.5 + 0.5 * Math.sin((t - PH) * 3.2);
   if (zoom < 0.04) {
     const size = 230 * (0.55 + 0.45 * appear) * (1 + zoom * 2);
     return (
       <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ opacity: appear, transform: `rotate(${(1 - appear) * -18}deg)` }}>
-          <PlusSymbol size={size} variant="glass-dark" glow={0.55 + 0.25 * pulse} core={0.55 + 0.3 * pulse} sweep={prog(t, 31.9, 1.4) * 1.4 - 0.2} />
+          <PlusSymbol size={size} variant="glass-dark" glow={0.55 + 0.25 * pulse} core={0.55 + 0.3 * pulse} sweep={prog(t, PH + 0.6, 1.4) * 1.4 - 0.2} />
         </div>
       </AbsoluteFill>
     );
@@ -315,13 +345,13 @@ const PlusZoom: React.FC<{ t: number }> = ({ t }) => {
 
 export const Scene1Problem: React.FC = () => {
   const t = useT();
-  const dk = prog(t, 31.3, 0.28, EASE_IN_OUT); // escurece bruscamente no "SISGIP+!"
+  const dk = prog(t, PH, 0.28, EASE_IN_OUT); // escurece bruscamente no "SisGIP+!"
   return (
     <Stage dk={dk} t={t} ambient={0.6}>
-      {t < 15.2 && <Block1A t={t} />}
-      {t >= 13.2 && t < 31.7 && <Tunnel t={t} dk={dk} />}
-      {t >= 25.8 && t < 32.6 && <Dialogue t={t} dk={dk} />}
-      {t >= 31.3 && <PlusZoom t={t} />}
+      {t < EXIT_A + 1.6 && <Block1A t={t} />}
+      {t >= L03 - 1.0 && t < PH + 0.4 && <Tunnel t={t} dk={dk} />}
+      {t >= L04 - 1.6 && t < PH + 1.3 && <Dialogue t={t} dk={dk} />}
+      {t >= PH && <PlusZoom t={t} />}
     </Stage>
   );
 };

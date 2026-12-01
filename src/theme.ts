@@ -1,14 +1,15 @@
+import type React from 'react';
 import { interpolateColors } from 'remotion';
 
 /** Paleta Apple (claro / escuro "Pro"). */
 export const C = {
   light: {
-    bg: '#F5F5F7',
+    bg: '#ECECEF', // levemente mais escuro que o branco dos cartões: separa as camadas
     surface: '#FFFFFF',
     text: '#1D1D1F',
     text2: '#6E6E73',
-    hairline: 'rgba(0,0,0,0.06)',
-    hairlineStrong: 'rgba(0,0,0,0.10)',
+    hairline: 'rgba(0,0,0,0.09)',
+    hairlineStrong: 'rgba(0,0,0,0.13)',
   },
   dark: {
     bg: '#000000',
@@ -31,6 +32,45 @@ export const FONT_DISPLAY =
 export const FONT_TEXT =
   '"SF Pro Text", -apple-system, BlinkMacSystemFont, "SISGIP Inter", Inter, "Helvetica Neue", Arial, sans-serif';
 export const FONT_MONO = '"SF Mono", ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace';
+
+/**
+ * Escala tipográfica ÚNICA do filme. Toda cena usa estes papéis — o mesmo
+ * tipo de informação tem sempre o mesmo tamanho/peso/tracking.
+ */
+export const TYPE = {
+  /** frase de abertura (Cena 1) */
+  hero: { size: 120, weight: 700, tracking: '-0.04em', font: 'display' },
+  /** tagline / palavras de impacto (Cenas 2, 5, 8) */
+  display: { size: 88, weight: 700, tracking: '-0.04em', font: 'display' },
+  /** título de seção (Cenas 4, 7) */
+  title: { size: 64, weight: 600, tracking: '-0.035em', font: 'display' },
+  /** título de cartão / palavra-chave em pílula grande */
+  card: { size: 46, weight: 600, tracking: '-0.03em', font: 'display' },
+  /** linha de lista / tabela / sequência de palavras */
+  item: { size: 36, weight: 600, tracking: '-0.025em', font: 'display' },
+  /** frase de apoio sob um bloco */
+  lead: { size: 38, weight: 500, tracking: '-0.02em', font: 'display' },
+  /** subtítulos, cabeçalhos de coluna, etiquetas */
+  label: { size: 24, weight: 600, tracking: '-0.01em', font: 'text' },
+  /** texto secundário pequeno */
+  caption: { size: 21, weight: 500, tracking: '-0.01em', font: 'text' },
+  /** sobretítulo ("Comparativo", "Mercado"...) */
+  eyebrow: { size: 24, weight: 600, tracking: '-0.005em', font: 'text' },
+} as const;
+export type TypeRole = keyof typeof TYPE;
+
+/** Estilo CSS pronto de um papel tipográfico. */
+export const typeStyle = (role: TypeRole, color?: string): React.CSSProperties => {
+  const r = TYPE[role];
+  return {
+    fontFamily: r.font === 'display' ? FONT_DISPLAY : FONT_TEXT,
+    fontSize: r.size,
+    fontWeight: r.weight,
+    letterSpacing: r.tracking,
+    lineHeight: 1.12,
+    ...(color ? { color } : {}),
+  };
+};
 
 /** Tracking fechado para títulos grandes. */
 export const TRACK_HERO = '-0.04em';

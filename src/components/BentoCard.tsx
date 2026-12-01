@@ -11,27 +11,33 @@ export const SpecularBorder: React.FC<{ radius: number; dk: number; sweep?: numb
   tint = 0,
   width = 1,
 }) => {
-  const base = dk > 0.5 ? `rgba(255,255,255,${0.12 + tint * 0.25})` : `rgba(0,0,0,${0.06 + tint * 0.04})`;
-  const tintCol = `rgba(10,132,255,${0.25 + tint * 0.55})`;
-  const edge = tint > 0.01 ? tintCol : base;
-  const hi = dk > 0.5 ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,1)';
+  const dark = dk > 0.5;
+  const k = Math.max(0, Math.min(1, tint));
+  // hairline neutra → azul, interpolada (sem troca brusca de cor)
+  const edge = dark
+    ? `rgba(${Math.round(255 - 245 * k)},${Math.round(255 - 123 * k)},255,${0.14 + 0.66 * k})`
+    : `rgba(${Math.round(10 * k)},${Math.round(132 * k)},${Math.round(255 * k)},${0.1 + 0.55 * k})`;
+  const hi = dark ? 'rgba(255,255,255,0.9)' : 'rgba(10,132,255,0.55)';
   const visible = sweep > -0.2 && sweep < 1.2;
+  // Anel desenhado com box-shadow inset: segue o raio dos cantos em qualquer
+  // renderizador (o truque de mask-composite falhava no Chrome headless).
+  const ring: React.CSSProperties = { position: 'absolute', inset: 0, borderRadius: radius, pointerEvents: 'none' };
+  const at = sweep * 100;
+  const sweepMask = `linear-gradient(120deg, transparent ${at - 16}%, #000 ${at}%, transparent ${at + 16}%)`;
   return (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        borderRadius: radius,
-        padding: width,
-        background: visible
-          ? `linear-gradient(120deg, ${edge} 0%, ${edge} ${sweep * 100 - 14}%, ${hi} ${sweep * 100}%, ${edge} ${sweep * 100 + 14}%, ${edge} 100%)`
-          : edge,
-        WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-        WebkitMaskComposite: 'xor',
-        maskComposite: 'exclude',
-        pointerEvents: 'none',
-      }}
-    />
+    <>
+      <div style={{ ...ring, boxShadow: `inset 0 0 0 ${width + k}px ${edge}` }} />
+      {visible && (
+        <div
+          style={{
+            ...ring,
+            boxShadow: `inset 0 0 0 ${width + 0.5}px ${hi}`,
+            WebkitMaskImage: sweepMask,
+            maskImage: sweepMask,
+          }}
+        />
+      )}
+    </>
   );
 };
 
@@ -55,7 +61,7 @@ export const BentoCard: React.FC<{
     : 'linear-gradient(180deg, #FFFFFF 0%, #FBFBFD 100%)';
   const shadow = dark
     ? `0 30px 80px -30px rgba(0,0,0,0.9), 0 0 ${80 * highlight}px ${-10 + 10 * highlight}px rgba(10,132,255,${0.35 * highlight})`
-    : `0 24px 60px -32px rgba(0,0,0,0.22), 0 2px 6px rgba(0,0,0,0.03), 0 0 ${70 * highlight}px -10px rgba(10,132,255,${0.28 * highlight})`;
+    : `0 22px 48px -24px rgba(0,0,0,0.26), 0 2px 6px rgba(0,0,0,0.06), 0 0 ${70 * highlight}px -10px rgba(10,132,255,${0.28 * highlight})`;
   return (
     <div
       style={{

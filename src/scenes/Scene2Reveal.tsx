@@ -2,30 +2,36 @@ import React from 'react';
 import { AbsoluteFill } from 'remotion';
 import { COPY } from '../config';
 import { BentoCard } from '../components/BentoCard';
-import { Icon, type IconName } from '../components/Icons';
 import { LogoSlot } from '../components/LogoSlot';
 import { MaskedHeadline } from '../components/MaskedHeadline';
 import { PlusGlyph, PlusSymbol } from '../components/PlusSymbol';
 import { Stage } from '../components/Stage';
 import { EASE, EASE_IN_OUT, lerp, prog, useT } from '../lib/motion';
-import { C, FONT_DISPLAY, METAL_GRADIENT, TRACK_TITLE } from '../theme';
+import { C, METAL_GRADIENT, TYPE, typeStyle } from '../theme';
+import { cueIn } from '../timeline';
+
+const cue = cueIn('s2');
+const L07 = cue.at('07');
+/** fim de "Mais organização, mais tempo e mais eficiência." */
+const L07E = cue.end('07');
+const L08 = cue.at('08');
 
 const PLUS_Y = 400;
 const CARD_Y = 790;
-const CARDS: { x: number; at: number; icon: IconName }[] = [
-  { x: 960 - 560, at: 0.95, icon: 'grid' }, // "Mais organização"
-  { x: 960, at: 2.35, icon: 'clock' }, // "mais tempo"
-  { x: 960 + 560, at: 3.55, icon: 'bolt' }, // "e mais eficiência/otimização"
+const CARDS: { x: number; at: number }[] = [
+  { x: 960 - 560, at: L07 + 0.15 }, // "Mais organização"
+  { x: 960, at: L07 + 1.7 }, // "mais tempo"
+  { x: 960 + 560, at: L07 + 3.0 }, // "e mais eficiência"
 ];
 
 export const Scene2Reveal: React.FC = () => {
   const t = useT();
   const flash = 1 - prog(t, 0, 0.75, EASE);
   const enter = prog(t, 0, 1.5, EASE);
-  const converge = prog(t, 4.9, 1.0, EASE_IN_OUT);
-  const plusFade = prog(t, 5.25, 0.8, EASE_IN_OUT);
+  const converge = prog(t, L07E, 1.0, EASE_IN_OUT);
+  const plusFade = prog(t, L07E + 0.35, 0.8, EASE_IN_OUT);
   const pulse = 0.5 + 0.5 * Math.sin(t * 2.6);
-  const logo = prog(t, 5.55, 1.1, EASE);
+  const logo = prog(t, L07E + 0.65, 1.1, EASE); // "SisGIP+," (fala 08)
 
   return (
     <Stage dk={1} t={t}>
@@ -82,42 +88,15 @@ export const Scene2Reveal: React.FC = () => {
               position: 'absolute',
               left: x - 230,
               top: y - 78,
-              opacity: p * (1 - prog(t, 5.1, 0.7)),
+              opacity: p * (1 - prog(t, L07E + 0.2, 0.7)),
               transform: `translateY(${(1 - p) * 30}px) scale(${(0.94 + 0.06 * p) * lerp(1, 0.4, converge)})`,
             }}
           >
             <BentoCard dk={1} radius={30} highlight={active} padding={0} sweep={prog(t, c.at + 0.1, 1.2) * 1.4 - 0.2} style={{ width: 460, height: 156 }}>
-              <div style={{ display: 'flex', alignItems: 'center', height: '100%', padding: '0 34px', gap: 22 }}>
-                <div
-                  style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: 18,
-                    background: 'rgba(10,132,255,0.14)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: C.blue,
-                    boxShadow: 'inset 0 0 0 1px rgba(10,132,255,0.25)',
-                  }}
-                >
-                  <Icon name={c.icon} size={34} stroke={1.8} />
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <PlusGlyph size={30} glow={0.5 + active * 0.5} />
-                  <span
-                    style={{
-                      fontFamily: FONT_DISPLAY,
-                      fontSize: 50,
-                      fontWeight: 600,
-                      letterSpacing: TRACK_TITLE,
-                      backgroundImage: METAL_GRADIENT,
-                      WebkitBackgroundClip: 'text',
-                      backgroundClip: 'text',
-                      color: 'transparent',
-                      paddingBottom: 6,
-                    }}
-                  >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', padding: '0 34px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <PlusGlyph size={28} glow={0.5 + active * 0.5} />
+                  <span style={typeStyle('card', C.dark.text)}>
                     {COPY.scene2Pillars[i]}
                   </span>
                 </div>
@@ -141,7 +120,7 @@ export const Scene2Reveal: React.FC = () => {
           <LogoSlot width={620} height={210} halo={logo} />
         </div>
         <div style={{ position: 'absolute', top: 610 }}>
-          <MaskedHeadline lines={[COPY.tagline]} t={t} at={6.25} size={84} weight={600} gradient={METAL_GRADIENT} />
+          <MaskedHeadline lines={[COPY.tagline]} t={t} at={L08 + 1.4} size={TYPE.display.size} weight={TYPE.display.weight} tracking={TYPE.display.tracking} gradient={METAL_GRADIENT} />
         </div>
       </AbsoluteFill>
 

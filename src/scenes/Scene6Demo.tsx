@@ -1,21 +1,27 @@
 import React from 'react';
-import { COPY, FLOW_STEP_TIMES } from '../config';
+import { COPY } from '../config';
 import { AppleDisplayFrame } from '../components/AppleDisplayFrame';
 import { SpecularBorder } from '../components/BentoCard';
 import { Icon } from '../components/Icons';
 import { Stage } from '../components/Stage';
-import { EASE, prog, useT } from '../lib/motion';
-import { C, FONT_TEXT } from '../theme';
+import { DUR, EASE, prog, useT } from '../lib/motion';
+import { C, FONT_TEXT, mix, typeStyle } from '../theme';
+import { cueIn, FLOW_STEP_TIMES } from '../timeline';
+
+/** "...já reúne funcionalidades implementadas." */
+const BADGE_AT = cueIn('s6').at('15', 1.4);
 
 /**
  * Cena 6 — Demonstração e Viabilidade. Barra de progresso em vidro com as 3
  * etapas do fluxo + moldura widescreen com a GRAVAÇÃO REAL do fluxo.
  */
-const SCREEN_W = 1360;
+const SCREEN_W = 1500;
+/** proporção da gravação recortada (1908×912), para a tela não cortar nem sobrar faixa */
+const SCREEN_ASPECT = 1908 / 912;
 const BAR_W = 1380;
 
 const Stepper: React.FC<{ t: number }> = ({ t }) => {
-  const enter = prog(t, -0.4, 1.0, EASE);
+  const enter = prog(t, -0.9, DUR.in, EASE);
   const steps = COPY.scene6Steps;
   // progresso contínuo 0…3 conforme as etapas acendem
   const progress = FLOW_STEP_TIMES.reduce((acc, at) => acc + prog(t, at, 0.8, EASE), 0);
@@ -56,7 +62,7 @@ const Stepper: React.FC<{ t: number }> = ({ t }) => {
         return (
           <React.Fragment key={label}>
             {i > 0 && (
-              <div style={{ color: on > 0.5 ? C.blue : 'rgba(255,255,255,0.25)', margin: '0 6px' }}>
+              <div style={{ color: mix('rgba(255,255,255,0.25)', C.blue, on), margin: '0 6px' }}>
                 <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
                   <path d="M9 5l7 7-7 7" />
                 </svg>
@@ -86,9 +92,9 @@ const Stepper: React.FC<{ t: number }> = ({ t }) => {
                   fontFamily: FONT_TEXT,
                   fontSize: 16,
                   fontWeight: 700,
-                  color: on > 0.5 ? '#FFFFFF' : C.dark.text2,
-                  background: on > 0.5 ? 'linear-gradient(135deg, #0A84FF, #5E5CE6)' : 'rgba(255,255,255,0.08)',
-                  boxShadow: on > 0.5 ? `0 0 ${18 * on}px rgba(10,132,255,0.7)` : 'none',
+                  color: mix(C.dark.text2, '#FFFFFF', on),
+                  background: `linear-gradient(135deg, rgba(10,132,255,${on}), rgba(94,92,230,${on})), rgba(255,255,255,0.08)`,
+                  boxShadow: `0 0 ${18 * on}px rgba(10,132,255,${0.7 * on})`,
                   flexShrink: 0,
                 }}
               >
@@ -96,11 +102,7 @@ const Stepper: React.FC<{ t: number }> = ({ t }) => {
               </div>
               <span
                 style={{
-                  fontFamily: FONT_TEXT,
-                  fontSize: 23,
-                  fontWeight: 600,
-                  letterSpacing: '-0.015em',
-                  color: on > 0.5 ? C.dark.text : C.dark.text2,
+                  ...typeStyle('label', mix(C.dark.text2, C.dark.text, on)),
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -117,20 +119,21 @@ const Stepper: React.FC<{ t: number }> = ({ t }) => {
 
 export const Scene6Demo: React.FC = () => {
   const t = useT();
-  const enter = prog(t, -0.3, 1.6, EASE);
+  const enter = prog(t, -0.9, 1.5, EASE);
   const push = 1 + Math.max(0, t) / 13 * 0.018;
-  const badge = prog(t, 1.2, 0.8, EASE);
+  const badge = prog(t, BADGE_AT, 0.8, EASE);
   const bezel = Math.max(6, Math.round(SCREEN_W * 0.008));
   const bar = Math.max(30, Math.round(SCREEN_W * 0.03));
 
   return (
     <Stage dk={1} t={t} darkBase={C.dark.bg3}>
       <Stepper t={t} />
-      <div style={{ position: 'absolute', left: 960 - (SCREEN_W + bezel * 2) / 2, top: 162 }}>
+      <div style={{ position: 'absolute', left: 960 - (SCREEN_W + bezel * 2) / 2, top: 200 }}>
         <AppleDisplayFrame
           width={SCREEN_W}
           dk={1}
           slot="SLOT_VIDEO_FLUXO_REAL"
+          aspect={SCREEN_ASPECT}
           slotStartAt={-0.3}
           title="SISGIP+ · Fluxo integrado"
           sweep={prog(t, 0.6, 1.8) * 1.4 - 0.2}

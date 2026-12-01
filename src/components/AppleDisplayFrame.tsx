@@ -1,6 +1,7 @@
 import React from 'react';
 import { type SlotId } from '../config';
 import { C, FONT_TEXT } from '../theme';
+import { SpecularBorder } from './BentoCard';
 import { MediaSlot, useSlotIsReal } from './MediaSlot';
 
 /**
@@ -42,7 +43,6 @@ export const AppleDisplayFrame: React.FC<{
       ? `0 ${width * 0.05}px ${width * 0.09}px -${width * 0.02}px rgba(0,0,0,0.85), 0 ${width * 0.025}px ${width * 0.05}px -${width * 0.025}px rgba(0,0,0,0.9), 0 ${width * 0.04}px ${width * 0.14}px -${width * 0.04}px rgba(10,132,255,0.28)`
       : `0 ${width * 0.045}px ${width * 0.09}px -${width * 0.03}px rgba(0,0,0,0.28), 0 ${width * 0.02}px ${width * 0.04}px -${width * 0.03}px rgba(0,0,0,0.25)`;
   const edge = dk > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)';
-  const sweepVisible = sweep > -0.2 && sweep < 1.2;
 
   return (
     <div style={{ perspective: width * 2.2, opacity, ...style }}>
@@ -137,22 +137,8 @@ export const AppleDisplayFrame: React.FC<{
           )}
         </div>
 
-        {/* Borda de 1px com reflexo especular deslizante */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            borderRadius: radius,
-            padding: 1,
-            background: sweepVisible
-              ? `linear-gradient(115deg, ${edge} 0%, ${edge} ${sweep * 100 - 12}%, rgba(255,255,255,${dk > 0.5 ? 0.85 : 1}) ${sweep * 100}%, ${edge} ${sweep * 100 + 12}%, ${edge} 100%)`
-              : edge,
-            WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-            WebkitMaskComposite: 'xor',
-            maskComposite: 'exclude',
-            pointerEvents: 'none',
-          }}
-        />
+        {/* Borda de 1px com reflexo especular deslizante (mesmo anel dos cartões) */}
+        <SpecularBorder radius={radius} dk={dk} sweep={sweep} />
         {badge}
       </div>
     </div>

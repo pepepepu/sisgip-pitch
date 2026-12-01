@@ -6,16 +6,22 @@ import { MicroLabel } from '../components/MicroLabel';
 import { SegmentedTabs } from '../components/SegmentedTabs';
 import { Stage } from '../components/Stage';
 import { assetState } from '../lib/assets';
-import { EASE, EASE_IN_OUT, prog, useT } from '../lib/motion';
+import { DUR, EASE, EASE_IN_OUT, highlight, prog, useT } from '../lib/motion';
+import { cueIn } from '../timeline';
 
 /**
- * Cena 3 — A Solução (40 s). Segmented Control no topo, moldura 16:9 central
+ * Cena 3 — A Solução. Segmented Control no topo, moldura 16:9 central
  * com as TELAS REAIS e micro-etiquetas sincronizadas à narração.
  * 3A claro · 3B escuro · 3C claro.
  */
 const SCREEN_W = 1240;
 const FRAME_TOP = 168;
-const SWITCH = [12.55, 25.55];
+const cue = cueIn('s3');
+const L09 = cue.at('09');
+const L10 = cue.at('10');
+const L11 = cue.at('11');
+/** troca de aba logo após o fim de cada fala */
+const SWITCH = [cue.end('09', 0.2), cue.end('10', 0.2)];
 const SWITCH_DUR = 1.0;
 
 type Module = {
@@ -27,9 +33,9 @@ type Module = {
 };
 
 const MODULES: Module[] = [
-  { slot: 'SLOT_TELA_PROJETOS_SPRINTS', title: 'SISGIP+ · Gestão de Projetos', start: 0, labels: COPY.labels3A, labelTimes: [2.3, 3.45, 4.05, 4.65] },
-  { slot: 'SLOT_TELA_REQUISITOS', title: 'SISGIP+ · Engenharia de Requisitos', start: 13, labels: COPY.labels3B, labelTimes: [15.8, 16.65, 17.45] },
-  { slot: 'SLOT_TELA_VALIDACAO_BUGS', title: 'SISGIP+ · Validação e Qualidade', start: 26, labels: COPY.labels3C, labelTimes: [29.8, 31.15, 32.55, 34.0] },
+  { slot: 'SLOT_TELA_PROJETOS_SPRINTS', title: 'SISGIP+ · Gestão de Projetos', start: 0, labels: COPY.labels3A, labelTimes: [1.97, 3.67, 4.15, 4.85].map((o) => L09 + o) },
+  { slot: 'SLOT_TELA_REQUISITOS', title: 'SISGIP+ · Engenharia de Requisitos', start: SWITCH[0] + 0.45, labels: COPY.labels3B, labelTimes: [2.74, 3.78, 4.6, 6.3].map((o) => L10 + o) },
+  { slot: 'SLOT_TELA_VALIDACAO_BUGS', title: 'SISGIP+ · Validação e Qualidade', start: SWITCH[1] + 0.45, labels: COPY.labels3C, labelTimes: [3.5, 5.3, 7.2, 8.9].map((o) => L11 + o) },
 ];
 
 // posições das micro-etiquetas ao redor da moldura (ordem de aparição)
@@ -44,9 +50,13 @@ const LABEL_POS: { x: number; y: number; anchor: 'left' | 'right' }[] = [
   { x: frameR + 70, y: frameB - 120, anchor: 'right' },
 ];
 
-const ModuleView: React.FC<{ m: Module; i: number; t: number; dk: number }> = ({ m, i, t, dk }) => {
+/** tema fixo de cada módulo: claro · escuro · claro */
+const MODULE_DK = [0, 1, 0];
+
+const ModuleView: React.FC<{ m: Module; i: number; t: number }> = ({ m, i, t }) => {
+  const dk = MODULE_DK[i];
   // entrada (lateral, exceto o 1º que entra com inclinação 3D)
-  const inP = i === 0 ? prog(t, -0.35, 1.6, EASE) : prog(t, SWITCH[i - 1], SWITCH_DUR + 0.2, EASE);
+  const inP = i === 0 ? prog(t, -0.9, 1.5, EASE) : prog(t, SWITCH[i - 1], SWITCH_DUR + 0.2, EASE);
   const outP = i < 2 ? prog(t, SWITCH[i], SWITCH_DUR, EASE_IN_OUT) : 0;
   if (outP >= 1 || (i > 0 && inP <= 0)) return null;
 
@@ -81,7 +91,7 @@ const ModuleView: React.FC<{ m: Module; i: number; t: number; dk: number }> = ({
       {m.labels.map((label, k) => {
         const pos = LABEL_POS[k];
         const at = m.labelTimes[k];
-        const active = prog(t, at, 0.25) * (1 - prog(t, at + 1.2, 0.6));
+        const active = highlight(t, at, m.labelTimes[k + 1] ?? at + 1.6);
         return (
           <div
             key={label}
@@ -102,14 +112,15 @@ const ModuleView: React.FC<{ m: Module; i: number; t: number; dk: number }> = ({
 };
 
 /** Captura funcional de integração (opcional) — só aparece se o arquivo existir. */
-const IntegrationPiP: React.FC<{ t: number; dk: number }> = ({ t, dk }) => {
+const IntegrationPiP: React.FC<{ t: number }> = ({ t }) => {
+  const dk = MODULE_DK[1];
   const state = assetState(MEDIA_ASSETS.SLOT_TELA_INTEGRACAO.src);
   if (state === 'empty') return null;
-  const p = prog(t, 19.0, 1.0, EASE) * (1 - prog(t, SWITCH[1] - 0.6, 0.6, EASE_IN_OUT));
+  const p = prog(t, L10 + 5.8, 1.0, EASE) * (1 - prog(t, SWITCH[1] - 0.6, 0.6, EASE_IN_OUT));
   if (p <= 0) return null;
   return (
     <div style={{ position: 'absolute', right: 140, bottom: 90, opacity: p, transform: `translateY(${(1 - p) * 40}px)` }}>
-      <AppleDisplayFrame width={460} dk={dk} slot="SLOT_TELA_INTEGRACAO" slotStartAt={18.6} title="Integração" />
+      <AppleDisplayFrame width={460} dk={dk} slot="SLOT_TELA_INTEGRACAO" slotStartAt={L10 + 5.4} title="Integração" />
     </div>
   );
 };
@@ -120,7 +131,7 @@ export const Scene3Solution: React.FC = () => {
   const s2 = prog(t, SWITCH[1], SWITCH_DUR, EASE_IN_OUT);
   const dk = s1 - s2; // claro → escuro → claro
   const active = s1 + s2;
-  const tabsIn = prog(t, -0.6, 1.2, EASE);
+  const tabsIn = prog(t, -0.8, DUR.in, EASE);
 
   return (
     <Stage dk={dk} t={t} darkBase="#000000">
@@ -139,9 +150,9 @@ export const Scene3Solution: React.FC = () => {
         <SegmentedTabs items={COPY.modules} active={active} dk={dk} segmentWidth={404} height={66} />
       </div>
       {MODULES.map((m, i) => (
-        <ModuleView key={m.slot} m={m} i={i} t={t} dk={dk} />
+        <ModuleView key={m.slot} m={m} i={i} t={t} />
       ))}
-      <IntegrationPiP t={t} dk={dk} />
+      <IntegrationPiP t={t} />
     </Stage>
   );
 };

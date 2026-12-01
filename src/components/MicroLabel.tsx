@@ -28,7 +28,7 @@ export const MicroLabel: React.FC<{
         background: dark ? `rgba(44,44,48,${0.78})` : 'rgba(255,255,255,0.92)',
         boxShadow: dark
           ? `inset 0 0 0 1px rgba(255,255,255,${0.12 + active * 0.3}), 0 14px 30px -14px rgba(0,0,0,0.8), 0 0 ${active * 30}px rgba(10,132,255,${active * 0.45})`
-          : `inset 0 0 0 1px rgba(0,0,0,0.06), 0 12px 28px -16px rgba(0,0,0,0.25), 0 0 0 ${active * 2}px rgba(10,132,255,${active * 0.5})`,
+          : `inset 0 0 0 1px rgba(0,0,0,0.10), 0 12px 28px -16px rgba(0,0,0,0.25), 0 0 0 ${active * 2}px rgba(10,132,255,${active * 0.5})`,
         fontFamily: FONT_TEXT,
         fontSize: size,
         fontWeight: 600,

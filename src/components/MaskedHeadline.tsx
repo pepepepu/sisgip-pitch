@@ -1,6 +1,17 @@
 import React from 'react';
-import { EASE, EASE_IN_OUT, prog } from '../lib/motion';
+import { DUR, EASE, EASE_IN_OUT, prog } from '../lib/motion';
 import { FONT_DISPLAY, TRACK_HERO } from '../theme';
+
+/**
+ * Janela de máscara: corta SÓ a base (por onde o texto sobe). Topo e laterais
+ * têm folga generosa, então acentos (Á, Ç, ã), descendentes e o leve ajuste de
+ * escala nunca são cortados.
+ */
+const MASK = 'inset(-0.6em -0.35em 0 -0.35em)';
+/** folga abaixo da linha de base, dentro da janela (descendentes: g, p, ç) */
+const BASE_PAD = 0.24;
+/** quanto o texto começa abaixo da janela (em "em") — sempre fora dela */
+const RISE = (lineHeight: number) => lineHeight + BASE_PAD + 0.1;
 
 /**
  * <MaskedHeadline/> — entrada por máscara vertical (o texto sobe de dentro de
@@ -27,17 +38,17 @@ export const MaskedHeadline: React.FC<{
   lines,
   t,
   at,
-  stagger = 0.12,
-  dur = 1.0,
+  stagger = DUR.stagger,
+  dur = DUR.text,
   size,
   weight = 600,
   color = '#1D1D1F',
   gradient,
   align = 'center',
   tracking = TRACK_HERO,
-  lineHeight = 1.06,
+  lineHeight = 1.1,
   exitAt,
-  exitDur = 0.6,
+  exitDur = DUR.out,
   style,
 }) => {
   const exit = exitAt === undefined ? 0 : prog(t, exitAt, exitDur, EASE_IN_OUT);
@@ -50,8 +61,9 @@ export const MaskedHeadline: React.FC<{
         letterSpacing: tracking,
         lineHeight,
         textAlign: align,
+        whiteSpace: 'nowrap',
         opacity: 1 - exit,
-        transform: `translateY(${-exit * size * 0.25}px)`,
+        transform: `translateY(${-exit * size * 0.18}px)`,
         ...style,
       }}
     >
@@ -61,18 +73,16 @@ export const MaskedHeadline: React.FC<{
           <div
             key={i}
             style={{
-              overflow: 'hidden',
-              paddingBottom: size * 0.14,
-              marginBottom: -size * 0.14,
-              paddingTop: size * 0.04,
+              clipPath: p >= 1 ? undefined : MASK,
+              paddingBottom: `${BASE_PAD}em`,
+              marginBottom: `-${BASE_PAD}em`,
             }}
           >
             <div
               style={{
-                transform: `translateY(${(1 - p) * 105}%) scale(${1.045 - 0.045 * p})`,
+                transform: `translateY(${(1 - p) * RISE(lineHeight)}em) scale(${1.03 - 0.03 * p})`,
                 transformOrigin: align === 'left' ? 'left bottom' : align === 'right' ? 'right bottom' : 'center bottom',
-                opacity: Math.min(1, p * 1.6),
-                display: 'block',
+                opacity: Math.min(1, p * 1.8),
               }}
             >
               <span
@@ -83,7 +93,10 @@ export const MaskedHeadline: React.FC<{
                         WebkitBackgroundClip: 'text',
                         backgroundClip: 'text',
                         color: 'transparent',
-                        paddingBottom: size * 0.08,
+                        // a caixa do gradiente cobre acentos e descendentes
+                        padding: '0.12em 0.04em 0.16em',
+                        margin: '-0.12em -0.04em -0.16em',
+                        display: 'inline-block',
                       }
                     : { color }
                 }
@@ -105,16 +118,26 @@ export const MaskedWord: React.FC<{
   children: React.ReactNode;
   dur?: number;
   style?: React.CSSProperties;
-}> = ({ t, at, children, dur = 0.8, style }) => {
+}> = ({ t, at, children, dur = DUR.word, style }) => {
   const p = prog(t, at, dur, EASE);
   return (
-    <span style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom', paddingBottom: '0.12em', marginBottom: '-0.12em', ...style }}>
+    <span
+      style={{
+        display: 'inline-block',
+        clipPath: p >= 1 ? undefined : MASK,
+        verticalAlign: 'bottom',
+        paddingBottom: `${BASE_PAD}em`,
+        marginBottom: `-${BASE_PAD}em`,
+        whiteSpace: 'nowrap',
+        ...style,
+      }}
+    >
       <span
         style={{
           display: 'inline-block',
-          transform: `translateY(${(1 - p) * 105}%) scale(${1.05 - 0.05 * p})`,
-          transformOrigin: 'left bottom',
-          opacity: Math.min(1, p * 1.6),
+          transform: `translateY(${(1 - p) * RISE(1.15)}em) scale(${1.03 - 0.03 * p})`,
+          transformOrigin: 'center bottom',
+          opacity: Math.min(1, p * 1.8),
         }}
       >
         {children}

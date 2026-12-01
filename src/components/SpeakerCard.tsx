@@ -104,10 +104,10 @@ export const SpeakerCard: React.FC<{
 
   const glass = dark
     ? 'linear-gradient(180deg, rgba(48,48,52,0.72) 0%, rgba(26,26,29,0.78) 100%)'
-    : 'linear-gradient(180deg, rgba(255,255,255,0.985) 0%, rgba(250,250,252,0.97) 100%)';
+    : 'linear-gradient(180deg, #FFFFFF 0%, #FBFBFD 100%)';
   const shadow = dark
     ? '0 40px 90px -30px rgba(0,0,0,0.9)'
-    : '0 30px 70px -36px rgba(0,0,0,0.28), 0 2px 8px rgba(0,0,0,0.04)';
+    : '0 26px 56px -26px rgba(0,0,0,0.32), 0 2px 8px rgba(0,0,0,0.07)';
   const text = dark ? C.dark.text : C.light.text;
   const text2 = dark ? C.dark.text2 : C.light.text2;
 

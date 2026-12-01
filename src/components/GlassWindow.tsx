@@ -1,6 +1,6 @@
 import React from 'react';
 import { rand } from '../lib/motion';
-import { C, FONT_TEXT } from '../theme';
+import { C, FONT_TEXT, mix } from '../theme';
 import { Icon, type IconName } from './Icons';
 
 /**
@@ -127,10 +127,10 @@ export const GlassWindow: React.FC<{
         width: w,
         height: h,
         borderRadius: card ? 30 : 20,
-        background: dark ? 'rgba(36,36,40,0.95)' : 'rgba(255,255,255,0.965)',
+        background: dark ? 'rgba(36,36,40,0.95)' : '#FFFFFF',
         boxShadow: dark
           ? '0 30px 60px -30px rgba(0,0,0,0.9), inset 0 0 0 1px rgba(255,255,255,0.10)'
-          : `0 26px 50px -28px rgba(0,0,0,0.30), 0 1px 3px rgba(0,0,0,0.04), inset 0 0 0 1px rgba(0,0,0,${0.06 + highlight * 0.0}), 0 0 0 ${highlight * 2}px rgba(10,132,255,${highlight * 0.6})`,
+          : `0 22px 44px -20px rgba(0,0,0,0.30), 0 2px 6px rgba(0,0,0,0.07), inset 0 0 0 1px rgba(0,0,0,0.11), 0 0 0 ${highlight * 2}px rgba(10,132,255,${highlight * 0.6})`,
         overflow: 'hidden',
         boxSizing: 'border-box',
         fontFamily: FONT_TEXT,
@@ -148,7 +148,7 @@ export const GlassWindow: React.FC<{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: highlight > 0.5 ? C.blue : text,
+              color: mix(text, C.blue, Math.min(1, highlight * 1.5)),
             }}
           >
             <Icon name={KIND_ICON[kind]} size={28} />

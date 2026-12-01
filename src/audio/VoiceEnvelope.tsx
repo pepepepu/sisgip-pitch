@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { continueRender, delayRender } from 'remotion';
 import { getAudioData } from '@remotion/media-utils';
-import { AUDIO, VIDEO, VOICE_LINES, type Speaker } from '../config';
+import { AUDIO, type Speaker } from '../config';
+import { TOTAL_SECONDS, VOICE_LINES } from '../timeline';
 import { assetState, assetUrl } from '../lib/assets';
 
 /**
@@ -12,7 +13,7 @@ import { assetState, assetUrl } from '../lib/assets';
  * Alimenta: onda dos <SpeakerCard/> e ducking automático da trilha.
  */
 const RATE = 100;
-const N = Math.ceil(VIDEO.durationInSeconds * RATE) + 1;
+const N = Math.ceil(TOTAL_SECONDS * RATE) + 1;
 
 type Envelopes = {
   narrador: Float32Array;

@@ -1,19 +1,20 @@
 import React from 'react';
 import { Audio, Sequence, useVideoConfig } from 'remotion';
-import { AUDIO, FLOW_STEP_TIMES, VIDEO, VOICE_LINES } from '../config';
+import { AUDIO } from '../config';
 import { assetState, assetUrl } from '../lib/assets';
-import { SCENES, SFX_CUES, type SfxKind } from '../timeline';
+import { FLOW_STEP_TIMES, PLUS_HIT, SCENES, SFX_CUES, TOTAL_SECONDS, VOICE_LINES, type SfxKind } from '../timeline';
 import { useDuckCurve } from './VoiceEnvelope';
 
 export const Soundtrack: React.FC = () => {
   const { fps, durationInFrames } = useVideoConfig();
   const duck = useDuckCurve();
-  const total = VIDEO.durationInSeconds;
+  const total = TOTAL_SECONDS;
 
   const music = AUDIO.music;
   const musicOk = assetState(music.src) === 'ok';
-  const rawStart = 'startAtSeconds' in music && typeof music.startAtSeconds === 'number' ? music.startAtSeconds : 30;
-  const musicStartSec = Number.isFinite(rawStart) ? Math.max(0, rawStart) : 30;
+  const fallback = Math.max(0, PLUS_HIT - 1.3);
+  const rawStart = typeof music.startAtSeconds === 'number' ? music.startAtSeconds : fallback;
+  const musicStartSec = Number.isFinite(rawStart) ? Math.max(0, rawStart) : fallback;
   const musicStartFrame = Math.round(musicStartSec * fps);
   const musicDurationFrames = Math.max(1, durationInFrames - musicStartFrame);
 
@@ -37,7 +38,7 @@ export const Soundtrack: React.FC = () => {
       ))}
 
       {musicOk && (
-        <Sequence from={musicStartFrame} durationInFrames={musicDurationFrames} layout="none" name="Trilha (30s+)">
+        <Sequence from={musicStartFrame} durationInFrames={musicDurationFrames} layout="none" name="Trilha">
           <Audio
             src={assetUrl(music.src)}
             startFrom={0}
