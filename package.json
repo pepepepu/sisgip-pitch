@@ -1,0 +1,25 @@
+{
+  "name": "sisgip-pitch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vídeo de pitch SISGIP+ em Remotion (1920x1080, 60fps, 150s)",
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion render SISGIPPitch out/SISGIP-Pitch-1080p60.mp4",
+    "build:preview": "remotion render SISGIPPitch-Preview out/SISGIP-Pitch-preview.mp4 --scale=0.5",
+    "build:chroma": "remotion render SISGIPPitch out/SISGIP-Pitch-chroma.mp4 --props='{\"forceChroma\":true}'",
+    "still": "remotion still SISGIPPitch out/still.png",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.545",
+    "@remotion/media-utils": "4.0.545",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.545"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.8",
+    "typescript": "5.8.3"
+  }
+}
